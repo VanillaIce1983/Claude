@@ -1,0 +1,72 @@
+# Produktionsplan (Windows-Programm, .NET Framework 4.8) bauen, Datenlogik testen, die Exe auf Windows mit einer
+# Beispiel-Excel-Datei starten (alle Reiter, Bildschirmfotos) und als Artefakt bereitstellen.
+name: produktionsplan-windows
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'produktionsplan/**'
+      - '.github/workflows/produktionsplan-windows.yml'
+  pull_request:
+    paths:
+      - 'produktionsplan/**'
+      - '.github/workflows/produktionsplan-windows.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: produktionsplan
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Tests der Datenlogik (schreibt die Beispiel-Excel-Datei für den Starttest)
+        run: |
+          New-Item -ItemType Directory -Force -Path ../produktionsplan-out | Out-Null
+          dotnet run -c Release --project tests/Produktionsplan.Tests.csproj -- --beispiel ../produktionsplan-out/Beispiel.xlsm
+
+      - name: Programm bauen
+        run: dotnet build -c Release src/Produktionsplan.csproj
+
+      - name: Starttest (Excel übernehmen, alle Reiter zeigen, Speichern und Rückgängig)
+        run: |
+          $exe = (Resolve-Path src/bin/Release/net48/Produktionsplan.exe).Path
+          $out = (Resolve-Path ../produktionsplan-out).Path
+          $test = Join-Path $out 'starttest'
+          $p = Start-Process -FilePath $exe -ArgumentList @('--selbsttest', "`"$test`"", '--import', "`"$out\Beispiel.xlsm`"") -PassThru
+          if (-not $p.WaitForExit(180000)) { Stop-Process -Id $p.Id -Force; throw "Starttest nach 3 Minuten nicht beendet." }
+          $log = Join-Path $test 'selbsttest.txt'
+          if (Test-Path $log) { Get-Content $log }
+          if ($p.ExitCode -ne 0) { throw "Starttest fehlgeschlagen (Exitcode $($p.ExitCode))." }
+          $shots = Get-ChildItem $test -Filter *.png
+          if ($shots.Count -lt 8) { throw "Es fehlen Bildschirmfotos ($($shots.Count) von 8)." }
+          # Nur Programm, Bilder und Protokoll bereitstellen (keine Testdaten)
+          Remove-Item -Recurse -Force (Join-Path $test 'Sicherungen'), (Join-Path $test '*.xml'), (Join-Path $test '*.csv') -ErrorAction SilentlyContinue
+          Remove-Item (Join-Path $out 'Beispiel.xlsm')
+          Copy-Item $exe $out/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Produktionsplan
+          path: produktionsplan-out/
+          if-no-files-found: error
