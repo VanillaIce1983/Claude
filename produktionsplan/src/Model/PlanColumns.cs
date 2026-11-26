@@ -41,6 +41,9 @@ namespace Produktionsplan.Model
         /// <summary>Überschrift wie in Excel (mit Zeilenumbrüchen).</summary>
         public string Header { get; }
 
+        /// <summary>Überschrift für Tabelle und Ausdruck: wie <see cref="Header"/>, lange Wörter an Bindestrichen umbrochen (wie Excel).</summary>
+        public string DisplayHeader { get; internal set; }
+
         /// <summary>Überschrift in einer Zeile (für Verlauf, Dialoge, Export).</summary>
         public string Title => string.Join(" ", Header.Split(new[] { '\n', ' ' }, StringSplitOptions.RemoveEmptyEntries));
 
@@ -163,6 +166,21 @@ namespace Produktionsplan.Model
             Add(KeyEingelagert, "Eingelagert", ColumnKind.Status, 11.5f, r => r.Eingelagert, (r, v) => r.Eingelagert = v);
             Add(KeyAusgeliefert, "Ausgeliefert", ColumnKind.Status, 11.5f, r => r.Ausgeliefert, (r, v) => r.Ausgeliefert = v);
             Add(KeyGeaendert, "Geändert", ColumnKind.Computed, 16f, r => ChangedText(r));
+
+            var display = new Dictionary<string, string>
+            {
+                { KeyDatum, "Fertigstellung\nEndmontage-\ndatum (ohne\nTrocknung)" },
+                { "Auftragseingang", "Auftrags-\neingang\nKunde" },
+                { "Rahmenvertrag", "Rahmen-\nvertrag" },
+                { "ArtikelNr", "Artikel-Nr.\nKamm" },
+                { "Zeichnungsnummer", "Zeichnungs-\nnummer" },
+                { "MaterialRohbau", "Material-\nWareneingang\nKAMM\nROHBAU" },
+                { KeyMaterialEndmontage, "Material-\nWareneingang\nKAMM\nENDMONTAGE" },
+                { KeyLieferterminAbgehend, "Liefertermin\nabgehend" },
+                { KeyLieferterminKw, "Liefertermin\nKW" },
+                { "ManuelleFertigung", "Manuelle\nFertigung" },
+            };
+            foreach (PlanColumn c in list) c.DisplayHeader = display.TryGetValue(c.Key, out string h) ? h : c.Header;
 
             All = list;
             Editable = list.Where(c => c.Editable).ToList();

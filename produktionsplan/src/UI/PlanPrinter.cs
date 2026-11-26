@@ -84,7 +84,7 @@ namespace Produktionsplan.UI
                     Color back = departmentKeys.Contains(columns[c].Key) ? CellLook.DepartmentHeader : Theme.Accent;
                     using (var b = new SolidBrush(back)) g.FillRectangle(b, rect);
                     g.DrawRectangle(gridPen, rect.X, rect.Y, rect.Width, rect.Height);
-                    g.DrawString(columns[c].Header, headerFont, Brushes.White, Inset(rect), center);
+                    g.DrawString(columns[c].DisplayHeader, headerFont, Brushes.White, Inset(rect), center);
                     x += w[c];
                 }
                 float yy = headerHeight;

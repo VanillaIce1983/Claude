@@ -84,7 +84,8 @@ namespace Produktionsplan
                     settings.Abteilung = res.Department;
                     Write("Excel übernommen: " + res.Summary.Replace("\n", " | "));
                 }
-                using (var form = new MainForm(settings) { StartPosition = FormStartPosition.Manual, Location = new Point(0, 0), Size = new Size(1600, 940) })
+                Rectangle screen = Screen.PrimaryScreen.WorkingArea;
+                using (var form = new MainForm(settings) { StartPosition = FormStartPosition.Manual, Location = screen.Location, Size = new Size(Math.Min(1600, screen.Width), Math.Min(940, screen.Height)) })
                 {
                     var steps = new List<Action>();
                     for (int i = 0; i < MainForm.TabNames.Length; i++)

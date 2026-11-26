@@ -117,7 +117,7 @@ namespace Produktionsplan.UI
             // ---------- Hinweisbalken für „Details aus einer Auswertung“ ----------
             banner = new Panel { Dock = DockStyle.Top, Height = Theme.S(30), BackColor = Color.FromArgb(0xFF, 0xF4, 0xCE), Visible = false, Padding = new Padding(Theme.S(8), 0, Theme.S(8), 0) };
             bannerText = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = Theme.UiFont(9.5f, FontStyle.Bold) };
-            var bannerLink = new LinkLabel { Text = "Alle Zeilen anzeigen", Dock = DockStyle.Right, AutoSize = false, Width = Theme.S(170), TextAlign = ContentAlignment.MiddleRight, Font = Theme.UiFont(9.5f, FontStyle.Bold) };
+            var bannerLink = new LinkLabel { Text = "Alle Zeilen anzeigen", Dock = DockStyle.Right, AutoSize = false, Width = Theme.S(210), TextAlign = ContentAlignment.MiddleRight, Font = Theme.UiFont(9.5f, FontStyle.Bold) };
             bannerLink.LinkClicked += (s, e) => { onlyIds = null; banner.Visible = false; Rebuild(); };
             banner.Controls.Add(bannerText);
             banner.Controls.Add(bannerLink);
@@ -134,7 +134,7 @@ namespace Produktionsplan.UI
                 var c = new DataGridViewTextBoxColumn
                 {
                     Name = pc.Key,
-                    HeaderText = pc.Header,
+                    HeaderText = pc.DisplayHeader,
                     SortMode = DataGridViewColumnSortMode.NotSortable,
                     ReadOnly = !pc.Editable,
                     MinimumWidth = Theme.S(30),
@@ -248,7 +248,7 @@ namespace Produktionsplan.UI
             boldFont = Theme.UiFont(size, FontStyle.Bold);
             int line = Theme.LineHeight(grid.DefaultCellStyle.Font);
             grid.RowTemplate.Height = (int)Math.Round(line * 2.15);
-            grid.ColumnHeadersHeight = (int)Math.Round(Theme.LineHeight(grid.ColumnHeadersDefaultCellStyle.Font) * 4.3);
+            grid.ColumnHeadersHeight = (int)Math.Round(Theme.LineHeight(grid.ColumnHeadersDefaultCellStyle.Font) * 4.2) + Theme.S(17);
             int rows = grid.RowCount;
             grid.RowCount = 0;
             grid.RowCount = rows;
@@ -543,8 +543,9 @@ namespace Produktionsplan.UI
                 e.Graphics.DrawLine(p, r.Left, r.Bottom - 1, r.Right - 1, r.Bottom - 1);
             }
             int glyph = Theme.S(13);
-            var text = new Rectangle(r.X + Theme.S(2), r.Y + Theme.S(2), r.Width - glyph - Theme.S(3), r.Height - Theme.S(4));
-            TextRenderer.DrawText(e.Graphics, c.Header, grid.ColumnHeadersDefaultCellStyle.Font, text, Color.White,
+            // Text über die volle Breite, unten bleibt Platz für den Filter-Pfeil
+            var text = new Rectangle(r.X + Theme.S(2), r.Y + Theme.S(2), r.Width - Theme.S(4), r.Height - glyph - Theme.S(4));
+            TextRenderer.DrawText(e.Graphics, c.DisplayHeader, grid.ColumnHeadersDefaultCellStyle.Font, text, Color.White,
                 TextFormatFlags.WordBreak | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
             // Filter-Pfeil unten rechts wie in Excel; mit aktivem Filter ein Trichter
